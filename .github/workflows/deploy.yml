@@ -52,5 +52,6 @@ jobs:
             **/api/data/leads.db*
             **/api/data/leads.json
             **/uploads/**
+            **/site-config.json
           timeout: 180000
           dangerous-clean-slate: false

@@ -40,12 +40,12 @@ function applyInstitutionalConfig(cfg) {
   if (!cfg) return;
   const { institution, formConfig, courses } = cfg;
 
-  // 1. Top Strip Announcement Ticker & Academic Batch
-  const announcementEl = document.querySelector('.strip-text');
+  // 1. Notice / Announcement Strip & Academic Batch
+  const announcementEl = document.querySelector('.notice-text') || document.querySelector('.strip-text');
   if (announcementEl && institution?.topAnnouncement) {
     announcementEl.innerHTML = institution.topAnnouncement;
   }
-  const stripBadge = document.querySelector('.strip-badge');
+  const stripBadge = document.querySelector('.notice-badge') || document.querySelector('.strip-badge');
   if (stripBadge && institution?.academicYear) {
     stripBadge.textContent = `ADMISSIONS ${institution.academicYear}`;
   }
@@ -59,8 +59,8 @@ function applyInstitutionalConfig(cfg) {
     link.href = `tel:${cleanPhone}`;
   });
 
-  const stripPhoneSpan = document.querySelector('.strip-phone-link span');
-  if (stripPhoneSpan) stripPhoneSpan.textContent = `Helpline: ${primaryPhone}`;
+  const stripPhoneSpan = document.querySelector('.topbar-phone span') || document.querySelector('.strip-phone-link span');
+  if (stripPhoneSpan) stripPhoneSpan.textContent = primaryPhone;
 
   const footerPhone = document.querySelector('.footer-contact-block a[href^="tel:"]');
   if (footerPhone) footerPhone.textContent = primaryPhone;
@@ -91,13 +91,13 @@ function applyInstitutionalConfig(cfg) {
   }
 
   // Social Media Links
-  const social = config?.socialLinks || {};
+  const social = cfg?.socialLinks || {};
   const socialMap = [
-    { selector: '.top-social-btn[aria-label="Facebook"]', url: social.facebook },
-    { selector: '.top-social-btn[aria-label="Instagram"]', url: social.instagram },
-    { selector: '.top-social-btn[aria-label="LinkedIn"]', url: social.linkedin },
-    { selector: '.top-social-btn[aria-label="YouTube"]', url: social.youtube },
-    { selector: '.top-social-btn[aria-label="Twitter"], .top-social-btn[aria-label="X"]', url: social.twitter }
+    { selector: '[data-social="facebook"]', url: social.facebook },
+    { selector: '[data-social="instagram"]', url: social.instagram },
+    { selector: '[data-social="linkedin"]', url: social.linkedin },
+    { selector: '[data-social="youtube"]', url: social.youtube },
+    { selector: '[data-social="twitter"]', url: social.twitter }
   ];
 
   let visibleSocialCount = 0;
@@ -113,7 +113,7 @@ function applyInstitutionalConfig(cfg) {
     });
   });
 
-  document.querySelectorAll('.top-social-group').forEach(group => {
+  document.querySelectorAll('.topbar-socials, .footer-socials').forEach(group => {
     group.style.display = visibleSocialCount > 0 ? 'flex' : 'none';
   });
 

@@ -4,9 +4,15 @@
 
 /* Page Background */
 body.faculty-page-body {
-  background-color: #f8fafc;
-  color: #1e293b;
+  background-color: #f5f7fb;
+  color: #16213a;
   min-height: 100vh;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+html {
+  overflow-x: hidden;
 }
 
 /* --------------------------------------------------------------------------
@@ -14,20 +20,15 @@ body.faculty-page-body {
    -------------------------------------------------------------------------- */
 .faculty-hero-section {
   position: relative;
-  background: radial-gradient(circle at 50% 20%, #10213b 0%, #070614 100%);
+  background: #0a2148;
   color: #fff;
-  padding: 5rem 0 4rem;
+  padding: 4rem 0 3.25rem;
   overflow: hidden;
-  border-bottom: 2px solid var(--border-gold, #f59e0b40);
+  border-bottom: 3px solid #f0a93e;
 }
 
 .faculty-hero-bg-overlay {
-  position: absolute;
-  inset: 0;
-  background-image: 
-    radial-gradient(circle at 15% 25%, rgba(30, 64, 175, 0.18) 0%, transparent 45%),
-    radial-gradient(circle at 85% 75%, rgba(245, 158, 11, 0.12) 0%, transparent 50%);
-  pointer-events: none;
+  display: none;
 }
 
 .faculty-hero-container {
