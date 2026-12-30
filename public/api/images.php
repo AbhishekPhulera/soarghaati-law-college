@@ -1,20 +1,15 @@
 <?php
 /**
- * Soarghaati Law College - Official Website Images Management API
- * Handles validated image uploads (JPG/PNG/WebP, max 2 MB), live slot metadata,
- * and physical deletion of old/reset custom files to keep Hostinger storage clean.
+ * Soarghaati Law College - Hardened Website Images Management API
+ * - ADMIN AUTH REQUIRED (401 without valid session) on both GET & POST
+ * - Strict 2 MB cap, JPG/PNG/WebP allowlist, getimagesize() check, safe deletion
  */
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+require_once __DIR__ . '/_security.php';
+slc_send_headers('GET, POST, OPTIONS');
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
+// Require authenticated admin session for ALL image management operations
+slc_require_admin();
 
 $baseDir = dirname(__DIR__);
 $configFile = $baseDir . '/site-config.json';
@@ -33,7 +28,7 @@ $SLOTS = [
     'ssjuLogo'      => ['default' => '/ssju-logo.png',               'label' => 'SSJ University Seal'],
 ];
 
-$MAX_BYTES = 2 * 1024 * 1024; // 2 MB hard limit per website image
+$MAX_BYTES = 2 * 1024 * 1024;
 
 if (!is_dir($uploadDir)) {
     @mkdir($uploadDir, 0755, true);
@@ -41,7 +36,7 @@ if (!is_dir($uploadDir)) {
 
 $uploadHtaccess = $uploadDir . '/.htaccess';
 if (!file_exists($uploadHtaccess)) {
-    $htContent = "<FilesMatch \"\\.(?i:php|phtml|php3|php4|php5|php7|phps|cgi|pl|sh)\$\">\nRequire all denied\n</FilesMatch>\n";
+    $htContent = "Options -Indexes\n<FilesMatch \"\\.(?i:php|phtml|php3|php4|php5|php7|phps|cgi|pl|sh|js|html|htm|svg)\$\">\n<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order Deny,Allow\n  Deny from all\n</IfModule>\n</FilesMatch>\n";
     @file_put_contents($uploadHtaccess, $htContent);
 }
 
@@ -54,42 +49,29 @@ function formatBytes($bytes, $precision = 1) {
     return round($bytes / pow(1024, $pow), $precision) . ' ' . $units[$pow];
 }
 
-function loadConfig($configFile) {
-    if (!file_exists($configFile)) return [];
-    $cfg = json_decode(@file_get_contents($configFile), true);
-    return is_array($cfg) ? $cfg : [];
-}
-
-function saveConfig($configFile, $cfg) {
-    return @file_put_contents($configFile, json_encode($cfg, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) !== false;
-}
-
-function deleteOldCustomImage($baseDir, $url) {
+function deleteOldCustomImage($baseDir, $uploadDir, $url) {
     if (!$url || strpos($url, '/uploads/images/') !== 0) return false;
-    $cleanPath = ltrim(parse_url($url, PHP_URL_PATH), '/');
+    $cleanPath = ltrim((string)parse_url($url, PHP_URL_PATH), '/');
     $fullPath = $baseDir . '/' . $cleanPath;
-    if (is_file($fullPath)) {
+    if (slc_is_path_inside($fullPath, $uploadDir) && is_file($fullPath)) {
         return @unlink($fullPath);
     }
     return false;
 }
 
-$method = $_SERVER['REQUEST_METHOD'];
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-// -----------------------------------------------------------------------------
-// 1. GET: Return status of every image slot
-// -----------------------------------------------------------------------------
 if ($method === 'GET') {
-    $cfg = loadConfig($configFile);
+    $cfg = slc_read_json($configFile, []);
     $images = isset($cfg['images']) && is_array($cfg['images']) ? $cfg['images'] : [];
     $imageMeta = isset($cfg['imageMeta']) && is_array($cfg['imageMeta']) ? $cfg['imageMeta'] : [];
 
     $result = [];
     foreach ($SLOTS as $key => $info) {
         $activeUrl = isset($images[$key]) && $images[$key] !== '' ? $images[$key] : $info['default'];
-        $cleanPath = ltrim(parse_url($activeUrl, PHP_URL_PATH), '/');
+        $cleanPath = ltrim((string)parse_url($activeUrl, PHP_URL_PATH), '/');
         $fullPath = $baseDir . '/' . $cleanPath;
-        $exists = is_file($fullPath);
+        $exists = slc_is_path_inside($fullPath, $baseDir) && is_file($fullPath);
         $sizeBytes = $exists ? @filesize($fullPath) : 0;
         $isCustom = strpos($activeUrl, '/uploads/images/') === 0;
         $meta = isset($imageMeta[$key]) && is_array($imageMeta[$key]) ? $imageMeta[$key] : [];
@@ -112,9 +94,6 @@ if ($method === 'GET') {
     exit;
 }
 
-// -----------------------------------------------------------------------------
-// 2. POST: Upload new image for slot OR Delete/Reset slot to default
-// -----------------------------------------------------------------------------
 if ($method === 'POST') {
     $action = $_GET['action'] ?? $_POST['action'] ?? '';
     $slot = $_GET['slot'] ?? $_POST['slot'] ?? '';
@@ -124,8 +103,8 @@ if ($method === 'POST') {
         if ($raw) {
             $json = json_decode($raw, true);
             if (is_array($json)) {
-                if (!$action && isset($json['action'])) $action = $json['action'];
-                if (!$slot && isset($json['slot'])) $slot = $json['slot'];
+                if (!$action && isset($json['action'])) $action = (string)$json['action'];
+                if (!$slot && isset($json['slot'])) $slot = (string)$json['slot'];
             }
         }
     }
@@ -136,11 +115,10 @@ if ($method === 'POST') {
         exit;
     }
 
-    // A. RESET / DELETE custom uploaded image and restore default
     if ($action === 'delete' || $action === 'reset') {
-        $cfg = loadConfig($configFile);
+        $cfg = slc_read_json($configFile, []);
         $oldUrl = $cfg['images'][$slot] ?? '';
-        $deleted = deleteOldCustomImage($baseDir, $oldUrl);
+        $deleted = deleteOldCustomImage($baseDir, $uploadDir, $oldUrl);
 
         if (!isset($cfg['images']) || !is_array($cfg['images'])) $cfg['images'] = [];
         if (!isset($cfg['imageMeta']) || !is_array($cfg['imageMeta'])) $cfg['imageMeta'] = [];
@@ -148,7 +126,7 @@ if ($method === 'POST') {
         $cfg['images'][$slot] = $SLOTS[$slot]['default'];
         unset($cfg['imageMeta'][$slot]);
 
-        if (!saveConfig($configFile, $cfg)) {
+        if (!slc_write_json($configFile, $cfg)) {
             http_response_code(500);
             echo json_encode(['success' => false, 'error' => 'Failed to update site-config.json on server.']);
             exit;
@@ -168,7 +146,6 @@ if ($method === 'POST') {
         exit;
     }
 
-    // B. UPLOAD replacement image
     if (!isset($_FILES['image']) && !isset($_FILES['file'])) {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'No image file was uploaded.']);
@@ -176,14 +153,9 @@ if ($method === 'POST') {
     }
 
     $file = $_FILES['image'] ?? $_FILES['file'];
-
     if ($file['error'] !== UPLOAD_ERR_OK) {
         http_response_code(400);
-        $msg = 'Image upload failed (code ' . $file['error'] . ').';
-        if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE) {
-            $msg = 'Image is too large. Maximum allowed size is 2 MB.';
-        }
-        echo json_encode(['success' => false, 'error' => $msg]);
+        echo json_encode(['success' => false, 'error' => 'Image upload failed (max 2 MB).']);
         exit;
     }
 
@@ -198,35 +170,25 @@ if ($method === 'POST') {
 
     $origName = $file['name'];
     $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-    $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
-    if (!in_array($ext, $allowedExts, true)) {
+    if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'Only JPG, PNG, and WebP images are allowed.']);
         exit;
     }
 
     $imgInfo = @getimagesize($file['tmp_name']);
-    if ($imgInfo === false) {
+    if ($imgInfo === false || !in_array($imgInfo['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Uploaded file is not a valid image.']);
+        echo json_encode(['success' => false, 'error' => 'Uploaded file is not a valid JPG, PNG, or WebP image.']);
         exit;
     }
 
-    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!in_array($imgInfo['mime'], $allowedMimes, true)) {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Unsupported image format. Use JPG, PNG, or WebP.']);
-        exit;
-    }
-
-    // Delete any previous custom file for this slot to save disk space
-    $cfg = loadConfig($configFile);
+    $cfg = slc_read_json($configFile, []);
     $oldUrl = $cfg['images'][$slot] ?? '';
-    deleteOldCustomImage($baseDir, $oldUrl);
+    deleteOldCustomImage($baseDir, $uploadDir, $oldUrl);
 
-    // Normalize extension
     $saveExt = ($ext === 'jpeg') ? 'jpg' : $ext;
-    $targetFileName = $slot . '_' . date('Ymd_His') . '.' . $saveExt;
+    $targetFileName = $slot . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $saveExt;
     $targetPath = $uploadDir . '/' . $targetFileName;
 
     if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
@@ -236,7 +198,6 @@ if ($method === 'POST') {
     }
 
     @chmod($targetPath, 0644);
-
     $relativeUrl = '/uploads/images/' . $targetFileName;
     $sizeFormatted = formatBytes(@filesize($targetPath));
     $dims = $imgInfo[0] . '×' . $imgInfo[1] . ' px';
@@ -247,14 +208,14 @@ if ($method === 'POST') {
 
     $cfg['images'][$slot] = $relativeUrl;
     $cfg['imageMeta'][$slot] = [
-        'fileName' => $origName,
+        'fileName' => slc_clean_text($origName, 140),
         'fileSize' => $sizeFormatted,
         'dimensions' => $dims,
         'uploadedAt' => $now,
         'isCustom' => true,
     ];
 
-    if (!saveConfig($configFile, $cfg)) {
+    if (!slc_write_json($configFile, $cfg)) {
         @unlink($targetPath);
         http_response_code(500);
         echo json_encode(['success' => false, 'error' => 'Image uploaded, but failed to update site-config.json.']);
@@ -268,7 +229,7 @@ if ($method === 'POST') {
             'slot' => $slot,
             'url' => $relativeUrl,
             'defaultUrl' => $SLOTS[$slot]['default'],
-            'fileName' => $origName,
+            'fileName' => slc_clean_text($origName, 140),
             'fileSize' => $sizeFormatted,
             'dimensions' => $dims,
             'uploadedAt' => $now,

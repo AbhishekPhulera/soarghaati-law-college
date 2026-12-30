@@ -460,15 +460,18 @@ export class SiteConfigService {
 
       // 4. Reserve & Persist directly to disk on server
       try {
+        const editToken = sessionStorage.getItem('slc_admin_edit_session') || localStorage.getItem('slc_admin_edit_session') || '';
+        const headers = { 'Content-Type': 'application/json' };
+        if (editToken) headers['Authorization'] = `Bearer ${editToken}`;
         const apiRes = await fetch('/api/site-config', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
+          credentials: 'include',
+          headers,
           body: JSON.stringify(merged)
         });
         if (!apiRes.ok) {
           console.warn('[SiteConfigService] Server disk sync responded with status:', apiRes.status);
+          return false;
         }
       } catch (networkErr) {
         console.warn('[SiteConfigService] Disk sync network error (saved locally):', networkErr);

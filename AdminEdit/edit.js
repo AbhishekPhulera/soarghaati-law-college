@@ -2018,6 +2018,8 @@ function attachDashboardEvents() {
       try {
         const res = await fetch('/api/brochure', {
           method: 'POST',
+          credentials: 'include',
+          headers: EditAuthService.getAuthHeaders(),
           body: formData
         });
         const json = await res.json();
@@ -2064,7 +2066,8 @@ function attachDashboardEvents() {
       try {
         const res = await fetch('/api/brochure?action=delete', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          headers: EditAuthService.getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ action: 'delete' })
         });
         const json = await res.json();
@@ -2204,7 +2207,12 @@ function attachDashboardEvents() {
       formData.append('image', file);
 
       try {
-        const res = await fetch('/api/images', { method: 'POST', body: formData });
+        const res = await fetch('/api/images', {
+          method: 'POST',
+          credentials: 'include',
+          headers: EditAuthService.getAuthHeaders(),
+          body: formData
+        });
         const json = await res.json();
         if (json && json.success && json.data) {
           if (!currentConfig.images) currentConfig.images = {};
@@ -2249,7 +2257,8 @@ function attachDashboardEvents() {
       try {
         const res = await fetch('/api/images?action=delete', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          headers: EditAuthService.getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ action: 'delete', slot })
         });
         const json = await res.json();
@@ -2278,9 +2287,12 @@ function attachDashboardEvents() {
   });
 }
 
-// Initial Boot with server disk sync
+// Initial Boot with real server session check & disk config sync
 (async () => {
   try {
+    if (EditAuthService.isAuthenticated()) {
+      await EditAuthService.verifySessionWithServer();
+    }
     currentConfig = await SiteConfigService.initConfig();
   } catch (e) {
     console.warn('[AdminEdit] Config hydration failed on boot:', e);

@@ -1,32 +1,10 @@
 /**
  * ==============================================================================
- * AUTHENTICATION SERVICE — Soarghaati Law College Admission Management System
+ * AUTHENTICATION SERVICE — Real Server-Side Session Authentication
  * ==============================================================================
- * 
- * CRITICAL SECURITY ARCHITECTURE NOTICE:
- * ------------------------------------------------------------------------------
- * THIS IMPLEMENTATION IS A FRONTEND DEVELOPMENT PLACEHOLDER.
- * 
- * 1. REAL PRODUCTION SECURITY CANNOT AND MUST NOT EXIST IN BROWSER JAVASCRIPT ALONE.
- *    Any frontend check (e.g., localStorage, React state, or route guards) can be
- *    bypassed by a client with browser developer tools or direct HTTP requests.
- * 
- * 2. PRODUCTION IMPLEMENTATION WITH SUPABASE:
- *    When Supabase is connected in the next phase, this service will be replaced
- *    by official Supabase Auth calls:
- * 
- *      const { data, error } = await supabase.auth.signInWithPassword({
- *        email,
- *        password,
- *      });
- * 
- *    - All backend API endpoints and PostgreSQL queries MUST enforce Row Level
- *      Security (RLS) using `auth.uid()` and verified JWT tokens.
- *    - Service-role secret keys MUST NEVER be exposed in frontend code.
- *    - Multi-Factor Authentication (MFA/TOTP) and rate limiting must be enabled
- *      on the Supabase Auth server.
- * 
- * 3. NO PASSWORDS ARE STORED IN CODE OR PERSISTED IN PLAINTEXT.
+ * ZERO hardcoded passwords in browser JavaScript!
+ * All authentication, bcrypt password checks, rate limiting, and session
+ * tokens are enforced strictly server-side by /api/auth.
  * ==============================================================================
  */
 
@@ -36,69 +14,66 @@ const SESSION_KEY = 'slc_admin_session_token';
 const USER_KEY = 'slc_admin_user_profile';
 const SESSION_EXPIRY_KEY = 'slc_admin_session_expiry';
 
-// Simulated development test accounts (for interface prototyping only)
-// Production will authenticate solely against Supabase auth.users
-export const DEV_ALLOWED_DOMAINS = ['soarghaati.edu.in', 'veg.org.in'];
-
 export class AuthService {
-  /**
-   * Explanatory security notice for UI display and developer awareness
-   */
   static getSecurityNotice() {
     return {
-      status: 'DEVELOPMENT_SIMULATION',
-      isProductionSecure: false,
-      message: 'Frontend mock authentication active. Real production security will be enforced at the database and server layer via Supabase Auth + RLS policies.'
+      status: 'SERVER_ENFORCED',
+      isProductionSecure: true,
+      message: 'Server-side bcrypt authentication, HttpOnly SameSite cookies, and rate limiting active.'
     };
   }
 
-  /**
-   * Check if a development session is active and not expired
-   * @returns {boolean}
-   */
+  static getToken() {
+    try {
+      return sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  static getAuthHeaders(extra = {}) {
+    const token = this.getToken();
+    const headers = { ...extra };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+  }
+
   static isAuthenticated() {
     try {
-      const token = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+      const token = this.getToken();
       const expiry = sessionStorage.getItem(SESSION_EXPIRY_KEY) || localStorage.getItem(SESSION_EXPIRY_KEY);
-
       if (!token) return false;
       if (expiry && parseInt(expiry, 10) < Date.now()) {
-        this.logout();
+        this.clearLocalSession();
         return false;
       }
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
 
-  /**
-   * Get the currently logged-in admin user profile
-   * @returns {object|null}
-   */
   static getCurrentUser() {
     try {
       const raw = sessionStorage.getItem(USER_KEY) || localStorage.getItem(USER_KEY);
       return raw ? JSON.parse(raw) : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   }
 
-  /**
-   * Authenticate admin user (Development Placeholder)
-   * Validates institutional email structure and simulates server challenge.
-   * In Supabase, this delegates to supabase.auth.signInWithPassword.
-   * 
-   * @param {string} email 
-   * @param {string} password 
-   * @param {boolean} rememberMe 
-   * @returns {Promise<{success: boolean, user?: object, error?: string}>}
-   */
-  static async login(email, password, rememberMe = false) {
-    // Simulate network latency (400ms - 800ms) for realistic UX and loading states
-    await new Promise(resolve => setTimeout(resolve, 600));
+  static clearLocalSession() {
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(SESSION_EXPIRY_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(SESSION_EXPIRY_KEY);
+  }
 
+  static async login(email, password, rememberMe = false) {
     const trimmedEmail = (email || '').trim().toLowerCase();
     const cleanPassword = (password || '').trim();
 
@@ -109,107 +84,83 @@ export class AuthService {
       };
     }
 
-    // Basic email format validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmedEmail)) {
+    try {
+      const res = await fetch('/api/auth?action=login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmedEmail, password: cleanPassword, remember: Boolean(rememberMe) })
+      });
+      const json = await res.json().catch(() => ({}));
+
+      if (!res.ok || !json.success || !json.token) {
+        return {
+          success: false,
+          error: json.error || 'Invalid administrative email or password.'
+        };
+      }
+
+      const user = json.user || {
+        id: 'usr_slc_adm_01',
+        email: trimmedEmail,
+        name: 'Senior Admissions Administrator',
+        role: 'Super Admin',
+        department: 'Directorate of Admissions & Legal Outreach',
+        institution: 'Soarghaati Law College, Pithoragarh',
+        lastLogin: new Date().toISOString()
+      };
+
+      const expiryTimestamp = json.expiresAt || (Date.now() + (rememberMe ? 7 * 86400000 : 8 * 3600000));
+      this.clearLocalSession();
+
+      const storage = rememberMe ? localStorage : sessionStorage;
+      storage.setItem(SESSION_KEY, json.token);
+      storage.setItem(USER_KEY, JSON.stringify(user));
+      storage.setItem(SESSION_EXPIRY_KEY, String(expiryTimestamp));
+
+      localStorage.setItem('slc_admin_user_email', user.email);
+      localStorage.setItem('slc_admin_user_name', user.name);
+
+      AuditService.log(AuditAction.LOGIN, {
+        email: user.email,
+        role: user.role,
+        rememberMe
+      });
+
+      return { success: true, user };
+    } catch {
       return {
         success: false,
-        error: 'Please enter a valid administrative email format (e.g., admin@soarghaati.edu.in).'
+        error: 'Unable to reach authentication server. Please check your connection and try again.'
       };
     }
-
-    // Validate against Master Administrator Password
-    if (cleanPassword !== 'AdminPassword2026!') {
-      return {
-        success: false,
-        error: 'Invalid administrative password. Access denied.'
-      };
-    }
-
-    // Simulate mock user profile
-    const user = {
-      id: 'usr_slc_adm_01',
-      email: trimmedEmail,
-      name: trimmedEmail.includes('admin') ? 'Senior Admissions Administrator' : 'Admissions Officer',
-      role: 'Super Admin',
-      department: 'Directorate of Admissions & Legal Outreach',
-      institution: 'Soarghaati Law College, Pithoragarh',
-      lastLogin: new Date().toISOString()
-    };
-
-    // Calculate session expiry: 4 hours for session, 7 days for rememberMe
-    const durationMs = rememberMe ? 7 * 24 * 60 * 60 * 1000 : 4 * 60 * 60 * 1000;
-    const expiryTimestamp = Date.now() + durationMs;
-    const mockToken = 'slc_dev_jwt_' + Math.random().toString(36).substring(2) + '.' + Date.now();
-
-    const storage = rememberMe ? localStorage : sessionStorage;
-    
-    // Clear opposite storage
-    localStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(SESSION_EXPIRY_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(USER_KEY);
-    sessionStorage.removeItem(SESSION_EXPIRY_KEY);
-
-    storage.setItem(SESSION_KEY, mockToken);
-    storage.setItem(USER_KEY, JSON.stringify(user));
-    storage.setItem(SESSION_EXPIRY_KEY, expiryTimestamp.toString());
-    
-    // Set for audit logging actor
-    localStorage.setItem('slc_admin_user_email', user.email);
-    localStorage.setItem('slc_admin_user_name', user.name);
-
-    AuditService.log(AuditAction.LOGIN, {
-      email: user.email,
-      role: user.role,
-      rememberMe,
-      mode: 'FRONTEND_MOCK_AUTH_SIMULATION'
-    });
-
-    return {
-      success: true,
-      user
-    };
   }
 
-  /**
-   * Terminate active session
-   */
   static logout() {
     const user = this.getCurrentUser();
-    
+    const headers = this.getAuthHeaders({ 'Content-Type': 'application/json' });
+
     AuditService.log(AuditAction.LOGOUT, {
       email: user?.email || 'unknown',
       timestamp: new Date().toISOString()
     });
 
-    localStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(SESSION_EXPIRY_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(USER_KEY);
-    sessionStorage.removeItem(SESSION_EXPIRY_KEY);
+    this.clearLocalSession();
+
+    try {
+      fetch('/api/auth?action=logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify({ action: 'logout' })
+      }).catch(() => {});
+    } catch {}
   }
 
-  /**
-   * Request password reset (Development Mock Interface)
-   * In Supabase: delegates to supabase.auth.resetPasswordForEmail(email)
-   * @param {string} email 
-   * @returns {Promise<{success: boolean, message: string}>}
-   */
-  static async requestPasswordReset(email) {
-    await new Promise(resolve => setTimeout(resolve, 500));
-    const trimmed = (email || '').trim().toLowerCase();
-    
-    if (!trimmed || !trimmed.includes('@')) {
-      throw new Error('Please specify a valid institutional email address.');
-    }
-
-    // In production, Supabase Auth sends an email with a secure PKCE / OTP link
+  static async requestPasswordReset() {
     return {
-      success: true,
-      message: `Password reset instructions dispatched to ${trimmed}. (Backend integration pending with Supabase Auth SMTP).`
+      success: false,
+      message: 'For security, password resets can only be changed inside /AdminEdit/ → CMS Settings while signed in, or by the server administrator.'
     };
   }
 }

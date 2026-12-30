@@ -1,12 +1,23 @@
+Options -Indexes
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Pass Authorization header through to PHP
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
   # Force HTTPS
   RewriteCond %{HTTPS} !=on
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+  # Block direct web access to private backend data, DBs, secrets & internal helpers
+  RewriteRule ^api/data(/|$) - [F,L]
+  RewriteRule ^api/_security\.php$ - [F,L]
+  RewriteRule \.(db|sqlite|sqlite3|log|env|bak|sql|ini)$ - [F,L,NC]
+
   # Handle API endpoints for Hostinger PHP backend
+  RewriteRule ^api/auth$ api/auth.php [L,QSA]
   RewriteRule ^api/site-config$ api/site-config.php [L,QSA]
   RewriteRule ^api/leads$ api/leads.php [L,QSA]
   RewriteRule ^api/brochure$ api/brochure.php [L,QSA]
@@ -26,6 +37,26 @@
   # Fallback to index.html
   RewriteRule ^ index.html [L]
 </IfModule>
+
+# Security Headers
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
+
+# Block access to hidden files (except .well-known for SSL renewals)
+<FilesMatch "^\.(?!well-known)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order Deny,Allow
+    Deny from all
+  </IfModule>
+</FilesMatch>
 
 # Compression & Caching
 <IfModule mod_deflate.c>

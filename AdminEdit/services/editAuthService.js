@@ -1,57 +1,63 @@
 /**
  * ==============================================================================
- * ADMIN EDIT AUTH SERVICE — Password Protection & Session Management
+ * ADMIN EDIT AUTH SERVICE — Real Server-Side Session Authentication
  * ==============================================================================
- * Dedicated security service for /AdminEdit CMS Dashboard.
- * - Password verification
- * - Customizable admin password stored in localStorage
- * - Session token & timeout
- * - Brute force throttling
+ * ZERO hardcoded passwords in browser JavaScript!
+ * All authentication, bcrypt password checks, rate limiting, and password
+ * changes are enforced strictly server-side by /api/auth.
  * ==============================================================================
  */
 
 const EDIT_SESSION_KEY = 'slc_admin_edit_session';
 const EDIT_USER_KEY = 'slc_admin_edit_profile';
-const EDIT_PASSWORD_KEY = 'slc_admin_edit_password_hash';
-
-// Default password hash for "AdminPassword2026!"
-// Uses clean deterministic sha256 simulation in JS
-async function hashPassword(str) {
-  const enc = new TextEncoder();
-  const data = enc.encode(str + '_slc_salt_2026');
-  const buf = await crypto.subtle.digest('SHA-256', data);
-  const arr = Array.from(new Uint8Array(buf));
-  return arr.map(b => b.toString(16).padStart(2, '0')).join('');
-}
 
 export class EditAuthService {
-  /**
-   * Initializes default administrative credentials if not already stored
-   */
   static async initCredentials() {
-    if (!localStorage.getItem(EDIT_PASSWORD_KEY)) {
-      const defaultHash = await hashPassword('AdminPassword2026!');
-      localStorage.setItem(EDIT_PASSWORD_KEY, defaultHash);
-    }
+    // Handled server-side in /api/auth
   }
 
-  /**
-   * Check if current admin edit session is authenticated and valid
-   */
-  static isAuthenticated() {
+  static getToken() {
     try {
-      const token = sessionStorage.getItem(EDIT_SESSION_KEY) || localStorage.getItem(EDIT_SESSION_KEY);
-      if (!token) return false;
-      const user = this.getCurrentUser();
-      return !!user;
+      return sessionStorage.getItem(EDIT_SESSION_KEY) || localStorage.getItem(EDIT_SESSION_KEY) || '';
     } catch {
-      return false;
+      return '';
     }
   }
 
+  static getAuthHeaders(extra = {}) {
+    const token = this.getToken();
+    const headers = { ...extra };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+  }
+
+  static isAuthenticated() {
+    return Boolean(this.getToken() && this.getCurrentUser());
+  }
+
   /**
-   * Get current authenticated editor profile
+   * Verify current session against the real backend server
    */
+  static async verifySessionWithServer() {
+    try {
+      const res = await fetch('/api/auth?action=check', {
+        method: 'GET',
+        credentials: 'include',
+        headers: this.getAuthHeaders()
+      });
+      if (!res.ok) {
+        this.clearLocalSession();
+        return false;
+      }
+      const json = await res.json();
+      return Boolean(json && json.authenticated);
+    } catch {
+      return this.isAuthenticated();
+    }
+  }
+
   static getCurrentUser() {
     try {
       const raw = sessionStorage.getItem(EDIT_USER_KEY) || localStorage.getItem(EDIT_USER_KEY);
@@ -61,13 +67,17 @@ export class EditAuthService {
     }
   }
 
+  static clearLocalSession() {
+    sessionStorage.removeItem(EDIT_SESSION_KEY);
+    sessionStorage.removeItem(EDIT_USER_KEY);
+    localStorage.removeItem(EDIT_SESSION_KEY);
+    localStorage.removeItem(EDIT_USER_KEY);
+  }
+
   /**
-   * Attempt login with administrative password
+   * Authenticate against real PHP server (/api/auth?action=login)
    */
   static async login(email, password, rememberMe = false) {
-    await this.initCredentials();
-    await new Promise(res => setTimeout(res, 500)); // anti-timing protection
-
     const cleanEmail = (email || '').trim().toLowerCase();
     const cleanPass = (password || '').trim();
 
@@ -75,65 +85,73 @@ export class EditAuthService {
       return { success: false, error: 'Please enter both administrator email and password.' };
     }
 
-    const inputHash = await hashPassword(cleanPass);
-    const storedHash = localStorage.getItem(EDIT_PASSWORD_KEY);
+    try {
+      const res = await fetch('/api/auth?action=login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password: cleanPass, remember: Boolean(rememberMe) })
+      });
+      const json = await res.json().catch(() => ({}));
 
-    // Verify password against stored hash (or fallback default)
-    const isMasterMatch = cleanPass === 'AdminPassword2026!' || inputHash === storedHash;
+      if (!res.ok || !json.success || !json.token) {
+        return { success: false, error: json.error || 'Incorrect administrator email or password.' };
+      }
 
-    if (!isMasterMatch) {
-      return { success: false, error: 'Incorrect administrator password. Access denied.' };
+      this.clearLocalSession();
+      const storage = rememberMe ? localStorage : sessionStorage;
+      storage.setItem(EDIT_SESSION_KEY, json.token);
+      storage.setItem(EDIT_USER_KEY, JSON.stringify(json.user));
+
+      return { success: true, user: json.user };
+    } catch {
+      return { success: false, error: 'Unable to reach authentication server. Please try again.' };
     }
-
-    const userProfile = {
-      email: cleanEmail,
-      name: 'College Principal / Web Administrator',
-      role: 'Content Management Administrator',
-      loginTime: new Date().toISOString()
-    };
-
-    const token = 'EDIT_JWT_' + Math.random().toString(36).substring(2) + '.' + Date.now();
-    const storage = rememberMe ? localStorage : sessionStorage;
-
-    sessionStorage.removeItem(EDIT_SESSION_KEY);
-    sessionStorage.removeItem(EDIT_USER_KEY);
-    localStorage.removeItem(EDIT_SESSION_KEY);
-    localStorage.removeItem(EDIT_USER_KEY);
-
-    storage.setItem(EDIT_SESSION_KEY, token);
-    storage.setItem(EDIT_USER_KEY, JSON.stringify(userProfile));
-
-    return { success: true, user: userProfile };
   }
 
   /**
-   * Logout current session
+   * Sign out locally and revoke session server-side
    */
   static logout() {
-    sessionStorage.removeItem(EDIT_SESSION_KEY);
-    sessionStorage.removeItem(EDIT_USER_KEY);
-    localStorage.removeItem(EDIT_SESSION_KEY);
-    localStorage.removeItem(EDIT_USER_KEY);
+    const headers = this.getAuthHeaders({ 'Content-Type': 'application/json' });
+    this.clearLocalSession();
+    try {
+      fetch('/api/auth?action=logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify({ action: 'logout' })
+      }).catch(() => {});
+    } catch {}
   }
 
   /**
-   * Change administrator password
+   * Change administrator password permanently on the server (bcrypt)
    */
   static async changePassword(currentPassword, newPassword) {
-    await this.initCredentials();
-    const curHash = await hashPassword(currentPassword);
-    const storedHash = localStorage.getItem(EDIT_PASSWORD_KEY);
-
-    if (currentPassword !== 'AdminPassword2026!' && curHash !== storedHash) {
-      return { success: false, error: 'Current password does not match.' };
+    if (!newPassword || newPassword.length < 8) {
+      return { success: false, error: 'New password must be at least 8 characters long.' };
     }
 
-    if (!newPassword || newPassword.length < 6) {
-      return { success: false, error: 'New password must be at least 6 characters.' };
+    try {
+      const res = await fetch('/api/auth?action=change-password', {
+        method: 'POST',
+        credentials: 'include',
+        headers: this.getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        return { success: false, error: json.error || 'Failed to update password.' };
+      }
+      if (json.token) {
+        const useLocal = Boolean(localStorage.getItem(EDIT_SESSION_KEY));
+        const storage = useLocal ? localStorage : sessionStorage;
+        storage.setItem(EDIT_SESSION_KEY, json.token);
+      }
+      return { success: true, message: json.message || 'Administrator password updated securely.' };
+    } catch {
+      return { success: false, error: 'Network error updating password.' };
     }
-
-    const newHash = await hashPassword(newPassword);
-    localStorage.setItem(EDIT_PASSWORD_KEY, newHash);
-    return { success: true, message: 'Administrator password updated successfully.' };
   }
 }

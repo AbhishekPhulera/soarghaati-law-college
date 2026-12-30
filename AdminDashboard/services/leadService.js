@@ -19,6 +19,7 @@
 
 import { MockDataProvider } from './mockDataProvider.js';
 import { AuditService, AuditAction } from './auditService.js';
+import { AuthService } from './authService.js';
 
 export const VALID_STATUSES = [
   'New',
@@ -54,9 +55,17 @@ export class LeadService {
     page = 1,
     pageSize = 10
   } = {}) {
-    // 0. Sync real leads directly from Hostinger SQLite Server Database
+    // 0. Sync real leads directly from Hostinger SQLite Server Database (Authenticated)
     try {
-      const res = await fetch('/api/leads');
+      const res = await fetch('/api/leads', {
+        credentials: 'include',
+        headers: AuthService.getAuthHeaders()
+      });
+      if (res.status === 401) {
+        AuthService.clearLocalSession();
+        window.location.reload();
+        return { data: [], total: 0, page: 1, pageSize, totalPages: 1 };
+      }
       if (res.ok) {
         const json = await res.json();
         if (json && json.success && Array.isArray(json.data)) {
@@ -256,11 +265,12 @@ export class LeadService {
     leads[leadIndex] = targetLead;
     MockDataProvider.saveLeads(leads);
 
-    // Sync status change to Hostinger Server Database
+    // Sync status change to Hostinger Server Database (Authenticated)
     try {
       fetch('/api/leads?action=update', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: AuthService.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ id: targetLead.id, status: newStatus, notes: reasonOrNote || '' })
       }).catch(err => console.warn('Could not sync status to server:', err));
     } catch (e) {}
@@ -324,11 +334,12 @@ export class LeadService {
     leads[leadIndex] = targetLead;
     MockDataProvider.saveLeads(leads);
 
-    // Sync note to Hostinger Server Database
+    // Sync note to Hostinger Server Database (Authenticated)
     try {
       fetch('/api/leads?action=update', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: AuthService.getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ id: targetLead.id, notes: noteText.trim() })
       }).catch(err => console.warn('Could not sync note to server:', err));
     } catch (e) {}
