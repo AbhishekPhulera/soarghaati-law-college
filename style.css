@@ -475,9 +475,10 @@ button {
 }
 
 .college-naming {
-  display: flex;
+  display: inline-flex;
   flex-direction: column;
-  line-height: 1.1;
+  line-height: 1.08;
+  gap: 2px;
 }
 
 .brand-line-1 {
@@ -486,23 +487,27 @@ button {
   font-weight: 800;
   color: var(--navy);
   letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .brand-line-2 {
   font-family: var(--font-heading);
-  font-size: 0.88rem;
+  font-size: 1.03rem;
   font-weight: 700;
   color: var(--gold-dark);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.095em;
+  white-space: nowrap;
 }
 
 .college-sub-meta,
 .meta-motto {
-  font-size: 0.6rem;
+  font-family: var(--font-body);
+  font-size: 0.56rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.05em;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 1px;
+  white-space: nowrap;
 }
 
 .header-right-group {
@@ -2301,10 +2306,12 @@ button {
 
   .brand-line-1 {
     font-size: 0.98rem;
+    letter-spacing: 0.04em;
   }
 
   .brand-line-2 {
-    font-size: 0.78rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.095em;
   }
 
   .meta-motto {
