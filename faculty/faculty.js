@@ -117,6 +117,13 @@ function applyInstitutionalConfig(cfg) {
     group.style.display = visibleSocialCount > 0 ? 'flex' : 'none';
   });
 
+  // Dynamic Logo Sync
+  if (cfg?.images?.collegeLogo) {
+    document.querySelectorAll('.logo-crest-img, .footer-crest-img').forEach(el => { el.src = cfg.images.collegeLogo; });
+    const fav = document.querySelector('link[rel="icon"]');
+    if (fav) fav.href = cfg.images.collegeLogo;
+  }
+
   // Brochure links
   const hasBrochure = Boolean(institution?.brochureUrl && institution.brochureUrl.trim());
   document.querySelectorAll('.btn-download-brochure').forEach(btn => {

@@ -2363,7 +2363,7 @@ button {
       rgba(7, 19, 40, 0.85) 45%,
       rgba(7, 19, 40, 0.25) 70%,
       rgba(7, 19, 40, 0.78) 100%),
-      url('/mobile-hero-bg.jpg') no-repeat center bottom / cover;
+      var(--mobile-hero-bg, url('/mobile-hero-bg.jpg')) no-repeat center bottom / cover;
     padding: 1.65rem 1.1rem 1.75rem;
     position: relative;
     overflow: hidden;

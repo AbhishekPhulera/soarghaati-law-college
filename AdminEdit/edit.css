@@ -1505,3 +1505,135 @@ body.edit-body {
   border-color: #f87171;
 }
 
+/* ==============================================================================
+   WEBSITE IMAGES MANAGER STYLES
+   ============================================================================== */
+
+.cms-images-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.cms-img-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cms-img-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cms-img-card-head h3 {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--slc-navy-950);
+  margin: 0 0 2px;
+}
+
+.cms-img-location {
+  font-size: 0.76rem;
+  color: var(--slc-text-muted);
+}
+
+.cms-img-preview-box {
+  width: 100%;
+  height: 170px;
+  border-radius: var(--slc-radius-md);
+  border: 1px solid var(--slc-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cms-img-preview-box img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cms-img-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.75rem;
+  color: var(--slc-text-muted);
+}
+
+.cms-img-dim {
+  color: #047857;
+  font-weight: 600;
+}
+
+.cms-img-fname {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cms-img-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-upload-img {
+  flex: 1;
+  min-width: 140px;
+  padding: 9px 14px;
+  background: var(--slc-navy-900);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--slc-radius-sm);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.btn-upload-img:hover {
+  background: var(--slc-navy-800);
+}
+
+.btn-reset-img {
+  padding: 9px 12px;
+  background: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: var(--slc-radius-sm);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.btn-reset-img:hover {
+  background: #fef2f2;
+}
+
+.cms-img-status {
+  font-size: 0.76rem;
+  min-height: 16px;
+}
+
+.cms-img-status .status-err {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.cms-img-status .status-wait {
+  color: var(--slc-gold-600);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .cms-images-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

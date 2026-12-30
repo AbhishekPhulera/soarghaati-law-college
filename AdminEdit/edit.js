@@ -322,6 +322,9 @@ function renderDashboard(reloadFromStorage = false) {
           <button class="edit-tab-btn ${currentTab === 'brochure' ? 'active' : ''}" data-tab="brochure">
             <span>📄</span> Brochure Manager
           </button>
+          <button class="edit-tab-btn ${currentTab === 'images' ? 'active' : ''}" data-tab="images">
+            <span>🖼️</span> Website Images
+          </button>
           <button class="edit-tab-btn ${currentTab === 'announcements' ? 'active' : ''}" data-tab="announcements">
             <span>📢</span> Announcements
           </button>
@@ -342,6 +345,7 @@ function renderDashboard(reloadFromStorage = false) {
         ${renderContactPanel()}
         ${renderSocialPanel()}
         ${renderBrochurePanel()}
+        ${renderImagesPanel()}
         ${renderAnnouncementsPanel()}
         ${renderSettingsPanel()}
         ${renderHistoryPanel()}
@@ -1024,6 +1028,87 @@ function renderSocialPanel() {
         <p style="font-size:0.86rem; color:var(--slc-text-muted); margin:0;">
           💡 <strong>Notice:</strong> If any social media link is cleared or left empty, its corresponding icon is automatically hidden from the live website header and mobile drawer so prospective students never see broken links.
         </p>
+      </div>
+    </section>
+  `;
+}
+
+/**
+ * Website Image Slots Registry (Synced with /api/images.php)
+ */
+const WEBSITE_IMAGE_SLOTS = [
+  { key: 'collegeLogo',   label: 'College Logo / Crest',      location: 'Header, Footer & Admin Pages',       defaultUrl: '/college-logo.png',          recommended: 'Square ~300×300 px • PNG/WebP/JPG', fit: 'contain', bg: '#f1f5f9' },
+  { key: 'heroCampus',    label: 'Desktop Hero Campus Photo', location: 'Laptop / Desktop First Screen',      defaultUrl: '/images/hero-campus.jpg',    recommended: 'Landscape 4:3 (~1200×900 px)',     fit: 'cover',   bg: '#0a2148' },
+  { key: 'mobileHeroBg',  label: 'Mobile Hero Background',    location: 'Phone First Screen Background',      defaultUrl: '/mobile-hero-bg.jpg',        recommended: 'Portrait ~1080×1600 px',           fit: 'cover',   bg: '#071328' },
+  { key: 'aboutStudents', label: 'About Section Photo',       location: 'About Soarghaati Section',           defaultUrl: '/images/about-students.jpg', recommended: 'Landscape 4:3 (~1200×900 px)',     fit: 'cover',   bg: '#e2e8f0' },
+  { key: 'courseBaLlb',   label: 'B.A. LL.B. Card Photo',     location: 'Programmes Grid (1st Course)',       defaultUrl: '/images/hero-campus.jpg',    recommended: 'Landscape 16:10 (~1200×750 px)',   fit: 'cover',   bg: '#e2e8f0' },
+  { key: 'courseLlb',     label: 'LL.B. Card Photo',          location: 'Programmes Grid (2nd Course)',       defaultUrl: '/images/law-library.jpg',    recommended: 'Landscape 16:10 (~1200×750 px)',   fit: 'cover',   bg: '#e2e8f0' },
+  { key: 'courseLlm',     label: 'LL.M. / 3rd Course Photo',  location: 'Programmes Grid (3rd Course)',       defaultUrl: '/images/moot-court.jpg',     recommended: 'Landscape 16:10 (~1200×750 px)',   fit: 'cover',   bg: '#e2e8f0' },
+  { key: 'ctaCampus',     label: 'Bottom CTA Banner Photo',   location: 'Bottom Admissions Banner (Laptop)',  defaultUrl: '/images/cta-campus.jpg',     recommended: 'Landscape 16:10 (~1200×750 px)',   fit: 'cover',   bg: '#0a2148' },
+  { key: 'bciLogo',       label: 'BCI Approval Seal',         location: 'Approved & Affiliated Section',      defaultUrl: '/bci-logo.png',              recommended: 'Square ~300×300 px • PNG/WebP/JPG', fit: 'contain', bg: '#f8fafc' },
+  { key: 'ssjuLogo',      label: 'SSJ University Seal',       location: 'Approved & Affiliated Section',      defaultUrl: '/ssju-logo.png',             recommended: 'Square ~300×300 px • PNG/WebP/JPG', fit: 'contain', bg: '#f8fafc' },
+];
+
+/**
+ * TAB: Dedicated Website Images Manager Panel
+ */
+function renderImagesPanel() {
+  const images = currentConfig.images || {};
+  const imageMeta = currentConfig.imageMeta || {};
+
+  return `
+    <section class="edit-panel ${currentTab === 'images' ? 'active' : ''}" id="panel-images">
+      <div class="panel-title-wrap">
+        <div>
+          <h2>🖼️ Website Images Manager</h2>
+          <p>Preview, replace, or reset every image used across the live website. Uploads are validated automatically (<strong>JPG / PNG / WebP • Max 2 MB per image</strong>) and old replaced files are deleted from server storage automatically.</p>
+        </div>
+        <span class="cms-badge-soft" style="white-space:nowrap; align-self:center;">Max 2 MB • JPG / PNG / WebP</span>
+      </div>
+
+      <div class="cms-images-grid">
+        ${WEBSITE_IMAGE_SLOTS.map(slot => {
+          const activeUrl = (images[slot.key] && images[slot.key].trim()) ? images[slot.key].trim() : slot.defaultUrl;
+          const isCustom = activeUrl.startsWith('/uploads/images/');
+          const meta = imageMeta[slot.key] || {};
+          const previewSrc = `${activeUrl}${activeUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+          return `
+            <div class="edit-card cms-img-card" data-slot="${slot.key}">
+              <div class="cms-img-card-head">
+                <div>
+                  <h3>${slot.label}</h3>
+                  <span class="cms-img-location">📍 ${slot.location}</span>
+                </div>
+                ${isCustom
+                  ? `<span class="cms-status-badge badge-active">● Custom${meta.fileSize ? ` • ${meta.fileSize}` : ''}</span>`
+                  : `<span class="cms-status-badge badge-empty">○ Default</span>`}
+              </div>
+
+              <div class="cms-img-preview-box" style="background:${slot.bg};">
+                <img id="img-preview-${slot.key}" src="${previewSrc}" alt="${slot.label}" style="object-fit:${slot.fit};" />
+              </div>
+
+              <div class="cms-img-meta">
+                <span>${slot.recommended}</span>
+                ${isCustom && meta.dimensions ? `<span class="cms-img-dim">Current: ${meta.dimensions}</span>` : ''}
+                ${isCustom && meta.fileName ? `<span class="cms-img-fname" title="${meta.fileName}">File: ${meta.fileName}</span>` : ''}
+              </div>
+
+              <div class="cms-img-actions">
+                <input type="file" id="img-input-${slot.key}" class="cms-img-file-input" data-slot="${slot.key}" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none;" />
+                <button type="button" class="btn-upload-img" data-slot="${slot.key}">
+                  📤 Upload &amp; Replace
+                </button>
+                ${isCustom ? `
+                  <button type="button" class="btn-reset-img" data-slot="${slot.key}" title="Delete uploaded file from server and restore default image">
+                    ↺ Reset &amp; Delete
+                  </button>
+                ` : ''}
+              </div>
+              <div id="img-status-${slot.key}" class="cms-img-status"></div>
+            </div>
+          `;
+        }).join('')}
       </div>
     </section>
   `;
@@ -2066,6 +2151,131 @@ function attachDashboardEvents() {
   if (saveAnnBtn) {
     saveAnnBtn.addEventListener('click', () => handleSaveAction('Announcements & Batch'));
   }
+
+  // Dedicated Website Images Manager Handlers
+  const MAX_IMG_BYTES = 2 * 1024 * 1024; // 2 MB limit
+  const ALLOWED_IMG_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+
+  document.querySelectorAll('.btn-upload-img').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const slot = btn.getAttribute('data-slot');
+      const input = document.getElementById(`img-input-${slot}`);
+      if (input) input.click();
+    });
+  });
+
+  document.querySelectorAll('.cms-img-file-input').forEach(input => {
+    input.addEventListener('change', async () => {
+      const slot = input.getAttribute('data-slot');
+      const file = input.files && input.files[0];
+      if (!slot || !file) return;
+
+      const statusEl = document.getElementById(`img-status-${slot}`);
+      const previewEl = document.getElementById(`img-preview-${slot}`);
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+      if (!ALLOWED_IMG_EXTS.includes(ext)) {
+        showToast('Invalid format: Only JPG, PNG, and WebP images are allowed.', 'error');
+        if (statusEl) statusEl.innerHTML = `<span class="status-err">Only JPG, PNG, or WebP allowed.</span>`;
+        input.value = '';
+        return;
+      }
+
+      if (file.size > MAX_IMG_BYTES) {
+        const mb = (file.size / (1024 * 1024)).toFixed(2);
+        showToast(`Image too large (${mb} MB). Maximum allowed size is 2 MB.`, 'error');
+        if (statusEl) statusEl.innerHTML = `<span class="status-err">File is ${mb} MB — max limit is 2 MB. Please compress it first.</span>`;
+        input.value = '';
+        return;
+      }
+
+      // Instant local preview before upload completes
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (previewEl && ev.target?.result) previewEl.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+
+      if (statusEl) statusEl.innerHTML = `<span class="status-wait">⏳ Uploading (${(file.size / 1024).toFixed(0)} KB)...</span>`;
+      showToast(`⏳ Uploading ${file.name} to server...`, 'info');
+
+      const formData = new FormData();
+      formData.append('slot', slot);
+      formData.append('image', file);
+
+      try {
+        const res = await fetch('/api/images', { method: 'POST', body: formData });
+        const json = await res.json();
+        if (json && json.success && json.data) {
+          if (!currentConfig.images) currentConfig.images = {};
+          if (!currentConfig.imageMeta) currentConfig.imageMeta = {};
+          currentConfig.images[slot] = json.data.url;
+          currentConfig.imageMeta[slot] = {
+            fileName: json.data.fileName,
+            fileSize: json.data.fileSize,
+            dimensions: json.data.dimensions,
+            uploadedAt: json.data.uploadedAt,
+            isCustom: true
+          };
+          localStorage.setItem('slc_site_config_v1', JSON.stringify(currentConfig));
+          window.dispatchEvent(new CustomEvent('slc_site_config_updated', { detail: currentConfig }));
+          showToast(`✅ ${json.message || 'Image updated live!'}`, 'success');
+          currentTab = 'images';
+          renderDashboard();
+        } else {
+          showToast(`Upload failed: ${json?.error || 'Server error'}`, 'error');
+          if (statusEl) statusEl.innerHTML = `<span class="status-err">${json?.error || 'Upload failed'}</span>`;
+        }
+      } catch (err) {
+        console.error('[Image Upload Error]:', err);
+        showToast('Upload error: Could not reach /api/images', 'error');
+        if (statusEl) statusEl.innerHTML = `<span class="status-err">Network error reaching server.</span>`;
+      }
+      input.value = '';
+    });
+  });
+
+  document.querySelectorAll('.btn-reset-img').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const slot = btn.getAttribute('data-slot');
+      if (!slot) return;
+      const confirmed = window.confirm(
+        'Reset this image back to default?\n\nThe custom uploaded image file will be permanently deleted from server storage to free up space.'
+      );
+      if (!confirmed) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      try {
+        const res = await fetch('/api/images?action=delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', slot })
+        });
+        const json = await res.json();
+        if (json && json.success && json.data) {
+          if (!currentConfig.images) currentConfig.images = {};
+          if (!currentConfig.imageMeta) currentConfig.imageMeta = {};
+          currentConfig.images[slot] = json.data.defaultUrl;
+          delete currentConfig.imageMeta[slot];
+          localStorage.setItem('slc_site_config_v1', JSON.stringify(currentConfig));
+          window.dispatchEvent(new CustomEvent('slc_site_config_updated', { detail: currentConfig }));
+          showToast('🗑️ Custom image deleted and restored to default!', 'success');
+          currentTab = 'images';
+          renderDashboard();
+        } else {
+          showToast(`Reset failed: ${json?.error || 'Server error'}`, 'error');
+          btn.disabled = false;
+          btn.textContent = '↺ Reset & Delete';
+        }
+      } catch (err) {
+        console.error('[Image Reset Error]:', err);
+        showToast('Reset error: Could not reach /api/images', 'error');
+        btn.disabled = false;
+        btn.textContent = '↺ Reset & Delete';
+      }
+    });
+  });
 }
 
 // Initial Boot with server disk sync

@@ -460,6 +460,28 @@ function applySiteConfig() {
       : 'Thank you for registering. Our Admissions team will share the syllabus and course brochure directly on your WhatsApp.';
   }
 
+  // 4b. Dynamic Website Images (Synced from /AdminEdit/ Website Images tab)
+  const imgs = config.images || {};
+  const setImgSrc = (selector, src) => {
+    if (!src || !src.trim()) return;
+    document.querySelectorAll(selector).forEach(el => {
+      el.src = src.trim();
+    });
+  };
+  if (imgs.collegeLogo) {
+    setImgSrc('.logo-crest-img, .footer-crest-img', imgs.collegeLogo);
+    const favicon = document.querySelector('link[rel="icon"]');
+    if (favicon) favicon.href = imgs.collegeLogo;
+  }
+  if (imgs.heroCampus) setImgSrc('.veg-hero-media img', imgs.heroCampus);
+  if (imgs.aboutStudents) setImgSrc('.veg-split-media img', imgs.aboutStudents);
+  if (imgs.ctaCampus) setImgSrc('.veg-cta-media img', imgs.ctaCampus);
+  if (imgs.bciLogo) setImgSrc('#affiliations img[alt*="Bar Council"]', imgs.bciLogo);
+  if (imgs.ssjuLogo) setImgSrc('#affiliations img[alt*="Soban Singh"], #affiliations img[alt*="SSJ"]', imgs.ssjuLogo);
+  if (imgs.mobileHeroBg) {
+    document.documentElement.style.setProperty('--mobile-hero-bg', `url('${imgs.mobileHeroBg.trim()}')`);
+  }
+
   // 5. Form Dropdowns: Course / Program
   const studentProgSelect = document.getElementById('student-program');
   const modalProgSelect = document.getElementById('m-prog');
@@ -556,13 +578,27 @@ function applySiteConfig() {
   // 8. Dynamic Programmes Grid (Clean veghld.in-inspired cards)
   const progGrid = document.querySelector('.veg-programs-grid');
   if (progGrid && Array.isArray(courses) && courses.length > 0) {
+    const dynCourseImgs = {
+      'ba-llb-5yr': imgs.courseBaLlb || COURSE_IMAGE_MAP['ba-llb-5yr'],
+      'ba-llb': imgs.courseBaLlb || COURSE_IMAGE_MAP['ba-llb'],
+      'llb-3yr': imgs.courseLlb || COURSE_IMAGE_MAP['llb-3yr'],
+      'llb': imgs.courseLlb || COURSE_IMAGE_MAP['llb'],
+      'llm-2yr': imgs.courseLlm || COURSE_IMAGE_MAP['llm-2yr'],
+      'llm': imgs.courseLlm || COURSE_IMAGE_MAP['llm']
+    };
+    const dynFallbacks = [
+      imgs.courseBaLlb || '/images/hero-campus.jpg',
+      imgs.courseLlb || '/images/law-library.jpg',
+      imgs.courseLlm || '/images/moot-court.jpg'
+    ];
+
     progGrid.classList.remove('cols-1', 'cols-2', 'cols-3');
     if (courses.length === 1) progGrid.classList.add('cols-1');
     else if (courses.length === 2) progGrid.classList.add('cols-2');
     else progGrid.classList.add('cols-3');
 
     progGrid.innerHTML = courses.map((c, idx) => {
-      const imgUrl = COURSE_IMAGE_MAP[c.id] || Object.values(COURSE_IMAGE_MAP)[idx % 3];
+      const imgUrl = dynCourseImgs[c.id] || dynFallbacks[idx % 3];
       const accent = COURSE_ACCENT_MAP[idx % COURSE_ACCENT_MAP.length];
       return `
         <article class="veg-prog-card ${c.isFeatured ? 'is-featured' : ''}">

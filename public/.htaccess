@@ -10,6 +10,7 @@
   RewriteRule ^api/site-config$ api/site-config.php [L,QSA]
   RewriteRule ^api/leads$ api/leads.php [L,QSA]
   RewriteRule ^api/brochure$ api/brochure.php [L,QSA]
+  RewriteRule ^api/images$ api/images.php [L,QSA]
 
   # Allow existing files and folders
   RewriteCond %{REQUEST_FILENAME} -f [OR]

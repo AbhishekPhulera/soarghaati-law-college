@@ -157,6 +157,13 @@ function applyConfig() {
     });
   });
 
+  // Dynamic Logo Sync
+  if (config?.images?.collegeLogo) {
+    document.querySelectorAll('.logo-crest-img, .footer-crest-img').forEach(el => { el.src = config.images.collegeLogo; });
+    const fav = document.querySelector('link[rel="icon"]');
+    if (fav) fav.href = config.images.collegeLogo;
+  }
+
   // Brochure link
   const hasBrochure = Boolean(institution?.brochureUrl && institution.brochureUrl.trim());
   document.querySelectorAll('.btn-download-brochure').forEach(btn => {
@@ -261,3 +268,4 @@ if (waDirect) {
 
 applyConfig();
 SiteConfigService.initConfig().then(() => applyConfig()).catch(() => {});
+

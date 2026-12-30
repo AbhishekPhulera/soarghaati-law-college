@@ -38,6 +38,19 @@ export const DEFAULT_SITE_CONFIG = {
     twitter: "",
     whatsapp: "https://wa.me/917830201028"
   },
+  images: {
+    collegeLogo: "/college-logo.png",
+    heroCampus: "/images/hero-campus.jpg",
+    mobileHeroBg: "/mobile-hero-bg.jpg",
+    aboutStudents: "/images/about-students.jpg",
+    courseBaLlb: "/images/hero-campus.jpg",
+    courseLlb: "/images/law-library.jpg",
+    courseLlm: "/images/moot-court.jpg",
+    ctaCampus: "/images/cta-campus.jpg",
+    bciLogo: "/bci-logo.png",
+    ssjuLogo: "/ssju-logo.png"
+  },
+  imageMeta: {},
   formConfig: {
     heading: "Admission and Brochure",
     subheading: "Fill out your details below to download the official prospectus and connect with our admissions desk.",
@@ -320,6 +333,18 @@ export class SiteConfigService {
       institution: {
         ...DEFAULT_SITE_CONFIG.institution,
         ...(parsed.institution || {})
+      },
+      socialLinks: {
+        ...DEFAULT_SITE_CONFIG.socialLinks,
+        ...(parsed.socialLinks || {})
+      },
+      images: {
+        ...DEFAULT_SITE_CONFIG.images,
+        ...(parsed.images || {})
+      },
+      imageMeta: {
+        ...DEFAULT_SITE_CONFIG.imageMeta,
+        ...(parsed.imageMeta || {})
       },
       formConfig: {
         ...DEFAULT_SITE_CONFIG.formConfig,
