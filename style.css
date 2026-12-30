@@ -935,6 +935,98 @@ button {
    ACADEMIC PROGRAMMES (Clean veghld.in Photo Cards with Circular Badge)
    ========================================================================== */
 
+/* Desktop defaults for mobile-only helper elements */
+.mobile-swipe-hint,
+.mobile-admissions-card {
+  display: none;
+}
+
+/* ==========================================================================
+   DEDICATED /admissions/ PAGE STYLES
+   ========================================================================== */
+
+.adm-page-hero {
+  background: var(--navy);
+  color: var(--white);
+  padding: 2.75rem 0 2.25rem;
+  border-bottom: 3px solid var(--gold);
+}
+
+.adm-breadcrumb {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.adm-breadcrumb a {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.adm-page-title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 0.45rem;
+}
+
+.adm-page-sub {
+  font-size: 14.5px;
+  color: var(--text-light);
+  max-width: 620px;
+}
+
+.adm-page-main {
+  padding: 2.75rem 0 3.5rem;
+}
+
+.adm-page-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.adm-side-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.adm-side-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.adm-campus-title {
+  margin-bottom: 0.35rem;
+}
+
+.adm-email-line {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.adm-email-line a {
+  color: var(--gold-dark);
+  font-weight: 600;
+}
+
+.adm-mini-footer {
+  padding: 1.5rem 0;
+}
+
+@media (max-width: 900px) {
+  .adm-page-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .veg-programs-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2384,50 +2476,370 @@ button {
   }
 
   .veg-section {
-    padding: 3rem 0;
+    padding: 2.35rem 0;
   }
 
-  .veg-why-cards,
+  .veg-section-head {
+    margin-bottom: 1.35rem;
+  }
+
+  .veg-heading {
+    font-size: 1.42rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .veg-sub,
+  .veg-lead {
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .veg-kicker {
+    font-size: 10.5px;
+    margin-bottom: 0.35rem;
+  }
+
+  /* Subtle mobile swipe hint */
+  .mobile-swipe-hint {
+    display: block;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--gold-dark);
+    letter-spacing: 0.03em;
+    margin: -0.5rem 0 0.75rem;
+  }
+
+  /* Why Choose Us: Compact 2x2 Bento Grid (cuts ~60% scroll height!) */
+  .veg-why-grid {
+    gap: 1.35rem;
+  }
+
+  .veg-why-intro .veg-btn-row {
+    margin-top: 1rem;
+  }
+
+  .veg-why-intro .btn-navy,
+  .veg-why-intro .btn-outline-navy {
+    padding: 0.62rem 1rem;
+    font-size: 0.8125rem;
+  }
+
+  .veg-why-cards {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.65rem;
+  }
+
+  .veg-feature-card {
+    padding: 0.95rem 0.85rem;
+    border-top-width: 2.5px;
+  }
+
+  .veg-feature-icon {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 0.55rem;
+  }
+
+  .veg-feature-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .veg-feature-card h3 {
+    font-size: 13px;
+    line-height: 1.28;
+    margin-bottom: 0.3rem;
+  }
+
+  .veg-feature-card p {
+    font-size: 11.8px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Programmes: Premium Horizontal Snap Carousel (no endless stacking!) */
   .veg-programs-grid,
   .veg-programs-grid.cols-2,
-  .veg-card-grid-3,
-  .veg-comm-grid,
-  .veg-form-row-2,
-  .m-form-row-2 {
-    grid-template-columns: 1fr;
+  .veg-programs-grid.cols-1 {
+    display: flex !important;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.85rem;
+    padding: 0.15rem 0.1rem 0.65rem;
+    margin: 0 -0.25rem;
+    max-width: none;
+    scrollbar-width: none;
+  }
+
+  .veg-programs-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .veg-prog-card {
+    flex: 0 0 85%;
+    scroll-snap-align: start;
+    max-width: 340px;
+  }
+
+  .veg-programs-grid.cols-1 .veg-prog-card {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .veg-prog-media {
+    aspect-ratio: 16 / 9;
+  }
+
+  .veg-prog-body {
+    padding: 0.65rem 1rem 0.85rem;
+  }
+
+  .veg-prog-desc {
+    font-size: 12.8px;
+    margin-bottom: 0.65rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .veg-prog-tags {
+    display: none;
+  }
+
+  .veg-prog-meta {
+    padding: 0.55rem 0.65rem;
+    font-size: 12px;
+  }
+
+  .veg-prog-footer {
+    padding: 0.7rem 1rem 0.9rem;
+  }
+
+  /* Stats Strip: Tight Compact 2+3 Bento */
+  .veg-stats-strip {
+    padding: 1.2rem 0;
   }
 
   .veg-stats-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 1.15rem;
+    gap: 0.85rem 0.65rem;
   }
 
   .veg-stat-item {
     justify-content: flex-start;
+    gap: 0.55rem;
   }
 
-  .veg-enquiry-card {
-    padding: 1.4rem;
+  .veg-stat-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .veg-stat-num {
+    font-size: 1.05rem;
+  }
+
+  .veg-stat-label {
+    font-size: 9.5px;
+  }
+
+  /* Admissions on Mobile: Compact Card linking to /admissions/ (full form moves to next page!) */
+  .veg-enquiry-grid {
+    display: none !important;
+  }
+
+  .mobile-admissions-card {
+    display: block;
+  }
+
+  .m-adm-inner {
+    background: var(--navy);
+    color: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 1.65rem 1.35rem;
+    border-top: 3px solid var(--gold);
+    box-shadow: var(--shadow-md);
+    text-align: center;
+  }
+
+  .m-adm-inner .veg-kicker {
+    color: var(--gold);
+  }
+
+  .m-adm-inner .veg-heading {
+    color: var(--white);
+    font-size: 1.35rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .m-adm-desc {
+    font-size: 13px;
+    color: var(--text-light);
+    line-height: 1.5;
+    margin-bottom: 1.2rem;
+  }
+
+  .m-adm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  /* Approved & Affiliated: Compact 2x2 Grid */
+  .veg-aff-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.15rem 0.75rem;
+    margin-top: 1.25rem;
+    justify-items: center;
+  }
+
+  .veg-aff-item {
+    width: 100%;
+    max-width: 160px;
+  }
+
+  .veg-aff-circle {
+    width: 62px;
+    height: 62px;
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .veg-aff-item strong {
+    font-size: 12.5px;
+  }
+
+  .veg-aff-item span {
+    font-size: 11px;
+  }
+
+  /* About Split & Director's Card: Tight & Sleek */
+  .veg-split-grid {
+    gap: 1.25rem;
+  }
+
+  .veg-split-media {
+    aspect-ratio: 16 / 9;
   }
 
   .veg-director-card {
     flex-direction: column;
+    gap: 0.25rem;
+    padding: 1.15rem 1.2rem;
+    margin-top: 1.5rem;
+  }
+
+  .veg-director-quote-mark {
+    display: none;
+  }
+
+  .veg-director-title {
+    font-size: 1rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .veg-director-text {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 0.65rem;
+  }
+
+  /* Statutory Committees: Smooth Horizontal Swipe Rail (cuts ~450px!) */
+  .veg-comm-grid {
+    display: flex !important;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.75rem;
+    padding: 0.15rem 0.1rem 0.6rem;
+    scrollbar-width: none;
+  }
+
+  .veg-comm-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .veg-comm-grid .veg-feature-card {
+    flex: 0 0 74%;
+    scroll-snap-align: start;
+    padding: 1rem;
+  }
+
+  .veg-comm-grid .veg-feature-card p {
+    -webkit-line-clamp: 4;
+  }
+
+  /* FAQs: Tighter rows */
+  .veg-faq-list {
     gap: 0.5rem;
-    padding: 1.5rem;
   }
 
-  .veg-aff-row {
-    gap: 1.5rem;
+  .veg-faq-item summary {
+    padding: 0.85rem 1rem;
+    font-size: 13.5px;
   }
 
-  .veg-aff-item {
-    width: 140px;
+  .veg-faq-item p {
+    padding: 0 1rem 0.9rem;
+    font-size: 13px;
   }
 
-  .veg-footer-grid,
-  .footer-grid-top {
+  /* Bottom CTA Banner: Compact, No Duplicate Photo */
+  .veg-cta-banner {
+    padding: 2.25rem 0;
+  }
+
+  .veg-cta-media {
+    display: none;
+  }
+
+  .veg-cta-content h2 {
+    font-size: 1.4rem;
+  }
+
+  .veg-cta-content p {
+    font-size: 13.5px;
+    margin-bottom: 1rem;
+  }
+
+  /* Footer: Compact 2-Column Link Grid */
+  .college-footer,
+  .veg-footer {
+    padding: 2.25rem 0 1.25rem;
+  }
+
+  .veg-footer-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 1.5rem 1.1rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .veg-footer-brand {
+    grid-column: 1 / -1;
+  }
+
+  .footer-links-list {
+    gap: 0.4rem;
+  }
+
+  .footer-links-list a,
+  .footer-apply-trigger {
+    font-size: 12.5px;
+  }
+
+  .veg-card-grid-3,
+  .veg-form-row-2,
+  .m-form-row-2 {
     grid-template-columns: 1fr;
-    gap: 2rem;
   }
 
   .veg-footer-bottom,

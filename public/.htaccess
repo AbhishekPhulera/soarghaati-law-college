@@ -18,6 +18,7 @@
 
   # Route subpages directly to their index.html
   RewriteRule ^faculty/?$ faculty/index.html [L]
+  RewriteRule ^admissions/?$ admissions/index.html [L]
   RewriteRule ^AdminDashboard/?$ AdminDashboard/index.html [L]
   RewriteRule ^AdminEdit/?$ AdminEdit/index.html [L]
 

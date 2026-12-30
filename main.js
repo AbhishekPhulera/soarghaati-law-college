@@ -295,9 +295,13 @@ if (mobileNavToggle && collegeNavMenu) {
 
   const directLinks = collegeNavMenu.querySelectorAll('.dropdown-link, .nav-item-wrap:not(.has-dropdown) a, .drawer-mobile-ctas a, .drawer-mobile-ctas button');
   directLinks.forEach((item) => {
-    item.addEventListener('click', () => {
+    item.addEventListener('click', (e) => {
       mobileNavToggle.classList.remove('open');
       collegeNavMenu.classList.remove('open');
+      if (window.innerWidth <= 768 && item.getAttribute('href') === '#admissions') {
+        e.preventDefault();
+        window.location.href = '/admissions/';
+      }
     });
   });
 }

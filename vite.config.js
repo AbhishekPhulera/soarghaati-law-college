@@ -188,6 +188,14 @@ const siteConfigMiddleware = (req, res, next) => {
   if (cleanUrl.startsWith('/faculty/') && !cleanUrl.includes('.')) {
     req.url = '/faculty/index.html';
   }
+  if (cleanUrl === '/admissions') {
+    res.writeHead(302, { Location: '/admissions/' });
+    res.end();
+    return;
+  }
+  if (cleanUrl.startsWith('/admissions/') && !cleanUrl.includes('.')) {
+    req.url = '/admissions/index.html';
+  }
   next();
 };
 
@@ -222,6 +230,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         faculty: resolve(import.meta.dirname, 'faculty/index.html'),
+        admissions: resolve(import.meta.dirname, 'admissions/index.html'),
         admin: resolve(import.meta.dirname, 'AdminDashboard/index.html'),
         adminEdit: resolve(import.meta.dirname, 'AdminEdit/index.html')
       }
